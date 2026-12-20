@@ -6,10 +6,10 @@ const money=(value:number,currency:string)=>new Intl.NumberFormat(undefined,{sty
 export function printInvoice(invoice:Invoice,client:Client|undefined,currency='EUR'):void {
   const popup=window.open('','_blank','width=900,height=700');
   if(!popup) throw new Error('Allow pop-ups to print or save this invoice as PDF.');
-  const rows=[
+  const rows: Array<[string, number]> = [
     ['Subtotal',invoice.subtotal ?? invoice.amount],
-    ...(invoice.discountAmount ? [['Discount',-invoice.discountAmount] as [string,number]] : []),
-    ...(invoice.taxAmount ? [['Tax',invoice.taxAmount] as [string,number]] : []),
+    ...(invoice.discountAmount ? [['Discount',-invoice.discountAmount]] : []),
+    ...(invoice.taxAmount ? [['Tax',invoice.taxAmount]] : []),
     ['Total',invoice.amount],
     ['Paid',invoice.paid],
     ['Balance due',Math.max(0,invoice.amount-invoice.paid)]
