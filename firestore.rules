@@ -15,6 +15,7 @@ service cloud.firestore {
   allow list: if false;
   allow create: if request.auth != null && request.resource.data.ownerUid == request.auth.uid
     && request.resource.data.keys().hasOnly(['ownerUid','invoiceNumber','title','amount','paid','due','status','clientName','businessName','createdAt']);
-  allow update, delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+  allow update: if request.auth != null && resource.data.ownerUid == request.auth.uid && request.resource.data.ownerUid == request.auth.uid && request.resource.data.keys().hasOnly(['ownerUid','invoiceNumber','title','amount','paid','due','status','clientName','businessName','createdAt']);
+  allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
  }
 }
