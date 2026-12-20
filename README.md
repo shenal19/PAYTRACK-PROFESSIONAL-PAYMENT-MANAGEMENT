@@ -12,7 +12,9 @@ A premium payment-management SaaS frontend for freelancers, consultants, develop
 - Client directory with search and add-client flow
 - Invoice creation, search, status tracking and CSV export
 - Manual payment ledger with partial payments and overpayment validation
-- Payment reminder drafts and WhatsApp handoff links
+- Persisted reminder drafts and WhatsApp handoff history (handoff is not delivery)
+- Read-only invoice client portal with high-entropy share tokens and owner revocation
+- Subscription-ready billing architecture; checkout is intentionally not activated
 - Analytics screens and light/dark theme
 - Firebase Email/Password authentication, account creation, sign-in and password reset
 - Private Firestore collections for each user's clients, invoices and payments
@@ -49,10 +51,10 @@ npm run preview
 
 1. **Phase 1:** frontend and demo workflows (completed)
 2. **Phase 2:** Firebase Authentication + Firestore and user-scoped security rules (implemented; Firebase project configuration required)
-3. **Phase 3:** invoice calculations, payment ledger hardening and PDF generation
-4. **Phase 4:** email integration and reminder workflows
-5. **Phase 5:** secure client portal and subscription-ready billing architecture
-6. **Phase 6:** automated tests, security review and deployment
+3. **Phase 3:** invoice calculations, atomic payment ledger and print-to-PDF (implemented)
+4. **Phase 4:** persisted reminder drafts and WhatsApp handoff history (implemented; no automatic delivery)
+5. **Phase 5:** read-only invoice portal, high-entropy share tokens and owner revocation; subscription-ready architecture (implemented; no paid checkout)
+6. **Phase 6:** financial and portal unit tests plus CI production build (implemented; live Firebase security/deployment verification remains)
 
 ## Security
 
@@ -68,5 +70,5 @@ Do not put Firebase Admin credentials, service account keys, email provider secr
 5. Publish firestore.rules from Firebase Console → Firestore → Rules, or run firebase deploy --only firestore:rules after installing and configuring the Firebase CLI.
 6. Redeploy the Vercel project after setting its environment variables.
 
-Data layout: users/{uid}/clients, users/{uid}/invoices, and users/{uid}/payments. The rules prevent one authenticated user from reading or writing another user's workspace. Firebase web configuration is public client configuration; never place service-account private keys in VITE variables.
+Data layout: users/{uid}/clients, users/{uid}/invoices, users/{uid}/payments, users/{uid}/reminders, and publicInvoiceLinks/{token} for deliberately shared invoice projections. The rules prevent one authenticated user from reading or writing another user's workspace. Firebase web configuration is public client configuration; never place service-account private keys in VITE variables.
 \n## Phase 4–6 setup notes\n\n- Reminder history is stored at `users/{uid}/reminders`; publish the updated Firestore rules before using it.\n- Client portal snapshots are stored at `publicInvoiceLinks/{token}`. Anyone with the random link can view that invoice only; do not post links publicly. Owners can revoke a link by deleting its Firestore document.\n- Run `npm test` and `npm run build` before deployment.\n- See [billing and portal architecture](docs/BILLING_AND_PORTAL_ARCHITECTURE.md) for the secure provider boundary and free-tier limitations.\n
