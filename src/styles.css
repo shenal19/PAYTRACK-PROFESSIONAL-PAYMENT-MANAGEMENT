@@ -33,3 +33,7 @@
 
 /* Sidebar collapse: the main element is semantic <main>, not a .main class. */
 @media(min-width:741px){main.sidebar-hidden{margin-left:0;transition:margin-left .2s}.account-collapse{width:100%;border:0;text-align:left;cursor:pointer;background:transparent;color:inherit;font:inherit}.account-collapse:hover{background:rgba(255,255,255,.06);border-radius:8px}.sidebar{transition:transform .2s}}
+
+/* Make both account controls actionable and keep sidebar toggle obvious. */
+.workspace-collapse{width:100%;font:inherit;color:inherit;text-align:left;cursor:pointer}.workspace-collapse:hover{filter:brightness(1.12)}
+@media(min-width:741px){.sidebar.hidden{transform:translateX(-105%);visibility:hidden;pointer-events:none}.sidebar{transition:transform .22s ease,visibility .22s ease}main.main.sidebar-hidden{margin-left:0;width:100%}.account-collapse{cursor:pointer}}
