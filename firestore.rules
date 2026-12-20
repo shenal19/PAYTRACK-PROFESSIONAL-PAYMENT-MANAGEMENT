@@ -6,8 +6,15 @@ service cloud.firestore {
    match /{collectionName}/{documentId} {
     allow read, create, update, delete: if request.auth != null
       && request.auth.uid == userId
-      && collectionName in ['clients', 'invoices', 'payments'];
+      && collectionName in ['clients', 'invoices', 'payments', 'reminders'];
    }
   }
+ }
+ match /publicInvoiceLinks/{token} {
+  allow get: if true;
+  allow list: if false;
+  allow create: if request.auth != null && request.resource.data.ownerUid == request.auth.uid
+    && request.resource.data.keys().hasOnly(['ownerUid','invoiceNumber','title','amount','paid','due','status','clientName','businessName','createdAt']);
+  allow update, delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
  }
 }
