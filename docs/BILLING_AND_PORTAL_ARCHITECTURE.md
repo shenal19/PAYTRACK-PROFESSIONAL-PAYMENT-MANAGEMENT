@@ -23,7 +23,7 @@ No checkout session, recurring charge, email API, scheduled background worker or
 
 ## Client invoice portal
 
-The portal uses a high-entropy random bearer token (256 bits) as the document ID in `publicInvoiceLinks`. Public rules allow a single-document get by token and deny collection listing. The projection intentionally excludes client email, phone, internal notes and owner workspace data. Anyone possessing the link can view that invoice, so share it only with the intended recipient. The portal is read-only and does not process payments. Owners should revoke links by deleting the corresponding Firestore document; an owner-facing revoke UI is a follow-up enhancement.
+The portal uses a high-entropy random bearer token (256 bits) as the document ID in `publicInvoiceLinks`. Public rules allow a single-document get by token and deny collection listing. The projection intentionally excludes client email, phone, internal notes and owner workspace data. Anyone possessing the link can view that invoice, so share it only with the intended recipient. The portal is read-only and does not process payments. Owners can revoke a link from the invoice actions; the app deletes the public projection and clears the token from the owner's invoice record.
 
 ## Deployment checklist
 
