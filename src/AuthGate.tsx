@@ -1,4 +1,5 @@
-import {FormEvent,useEffect,useState} from 'react';
+import {useEffect,useState} from 'react';
+import type {FormEvent} from 'react';
 import {onAuthStateChanged,sendPasswordResetEmail,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,signOut,type User} from 'firebase/auth';
 import {auth,firebaseConfigured} from './lib/firebase';
 export default function AuthGate({children}:{children:(user:User)=>React.ReactNode}){
