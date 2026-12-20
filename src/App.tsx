@@ -12,7 +12,6 @@ export default function App({user}:{user:User}){
  const [clients,setClients]=useState<Client[]>([]),[invoices,setInvoices]=useState<Invoice[]>([]),[payments,setPayments]=useState<Payment[]>([]);
  useEffect(()=>{if(!db)return;const base=['users',user.uid];const stopClients=onSnapshot(collection(db,...base,'clients'),s=>{setClients(s.docs.map(d=>({...d.data(),id:d.id} as Client)))});const stopInvoices=onSnapshot(collection(db,...base,'invoices'),s=>{setInvoices(s.docs.map(d=>({...d.data(),id:d.id} as Invoice)))});const stopPayments=onSnapshot(collection(db,...base,'payments'),s=>{setPayments(s.docs.map(d=>({...d.data(),id:d.id} as Payment)))});return()=>{stopClients();stopInvoices();stopPayments()}},[user.uid]);
  const [page,setPage]=useState('Landing'),[dark,setDark]=useState(false),[query,setQuery]=useState(''),[modal,setModal]=useState(''),[toast,setToast]=useState(''),[mobile,setMobile]=useState(false),[chosen,setChosen]=useState('');
- useEffect(()=>{localStorage.setItem('pt-clients',JSON.stringify(clients))},[clients]);useEffect(()=>{localStorage.setItem('pt-invoices',JSON.stringify(invoices))},[invoices]);useEffect(()=>{localStorage.setItem('pt-payments',JSON.stringify(payments))},[payments]);
  const note=(s:string)=>{setToast(s);window.setTimeout(()=>setToast(''),2500)};
  const name=(id:string)=>clients.find(c=>c.id===id)?.name||'Unknown client';
  const collected=invoices.reduce((s,i)=>s+i.paid,0),balance=invoices.reduce((s,i)=>s+i.amount-i.paid,0),late=invoices.filter(i=>i.status==='Overdue').reduce((s,i)=>s+i.amount-i.paid,0);
