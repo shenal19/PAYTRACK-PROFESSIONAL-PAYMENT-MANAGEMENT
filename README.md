@@ -4,7 +4,7 @@
 
 A premium payment-management SaaS frontend for freelancers, consultants, developers and small agencies.
 
-## Phase 1 + Phase 2 features
+## Implemented product features
 
 - Marketing landing page and pricing preview
 - Responsive workspace navigation and overview dashboard
@@ -69,3 +69,4 @@ Do not put Firebase Admin credentials, service account keys, email provider secr
 6. Redeploy the Vercel project after setting its environment variables.
 
 Data layout: users/{uid}/clients, users/{uid}/invoices, and users/{uid}/payments. The rules prevent one authenticated user from reading or writing another user's workspace. Firebase web configuration is public client configuration; never place service-account private keys in VITE variables.
+\n## Phase 4–6 setup notes\n\n- Reminder history is stored at `users/{uid}/reminders`; publish the updated Firestore rules before using it.\n- Client portal snapshots are stored at `publicInvoiceLinks/{token}`. Anyone with the random link can view that invoice only; do not post links publicly. Owners can revoke a link by deleting its Firestore document.\n- Run `npm test` and `npm run build` before deployment.\n- See [billing and portal architecture](docs/BILLING_AND_PORTAL_ARCHITECTURE.md) for the secure provider boundary and free-tier limitations.\n
