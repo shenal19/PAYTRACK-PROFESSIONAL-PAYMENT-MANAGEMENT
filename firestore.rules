@@ -6,7 +6,7 @@ service cloud.firestore {
    match /{collectionName}/{documentId} {
     allow read, create, update, delete: if request.auth != null
       && request.auth.uid == userId
-      && collectionName in ['clients', 'invoices', 'payments'];
+      && collectionName in ['clients', 'invoices', 'payments', 'reminders'];
    }
   }
  }
