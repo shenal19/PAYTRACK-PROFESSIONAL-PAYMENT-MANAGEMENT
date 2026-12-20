@@ -4,7 +4,7 @@ const escapeHtml=(value:string)=>value.replace(/[&<>"']/g,char=>({'&':'&amp;','<
 const money=(value:number,currency:string)=>new Intl.NumberFormat(undefined,{style:'currency',currency}).format(value);
 
 export function printInvoice(invoice:Invoice,client:Client|undefined,currency='EUR'):void {
-  const popup=window.open('','_blank','noopener,noreferrer,width=900,height=700');
+  const popup=window.open('','_blank','width=900,height=700');
   if(!popup) throw new Error('Allow pop-ups to print or save this invoice as PDF.');
   const rows=[
     ['Subtotal',invoice.subtotal ?? invoice.amount],
