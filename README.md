@@ -4,7 +4,7 @@
 
 A premium payment-management SaaS frontend for freelancers, consultants, developers and small agencies.
 
-## Phase 1 features
+## Phase 1 + Phase 2 features
 
 - Marketing landing page and pricing preview
 - Responsive workspace navigation and overview dashboard
@@ -14,20 +14,25 @@ A premium payment-management SaaS frontend for freelancers, consultants, develop
 - Manual payment ledger with partial payments and overpayment validation
 - Payment reminder drafts and WhatsApp handoff links
 - Analytics screens and light/dark theme
-- Browser-local persistence for demonstration records
+- Firebase Email/Password authentication, account creation, sign-in and password reset
+- Private Firestore collections for each user's clients, invoices and payments
+- Live Firestore listeners and persistent record synchronization
+- Firestore Security Rules scoped to the authenticated user's UID
 
-> **Demo mode:** seeded clients, invoices, payments and chart history are sample data, not actual customer activity. Changes are saved in this browser only. Do not enter real customer or financial data. No Firebase, authentication, payment gateway, email delivery, WhatsApp API or subscription checkout is connected. Opening WhatsApp does not send a message.
+> **Phase 2 note:** Firebase Authentication and Firestore integration are implemented, but they become active only after you configure a Firebase project and the VITE_FIREBASE_* environment variables. The landing-page preview and monthly chart are illustrative. Email delivery, WhatsApp API and subscription checkout are not connected. Opening WhatsApp does not send a message.
 
 ## Stack
 
-React 18, TypeScript, Vite, Recharts and Lucide React.
+React 18, TypeScript, Vite, Firebase Authentication, Cloud Firestore, Recharts and Lucide React.
 
 ## Run locally
 
-Requirements: Node.js 20+ and npm.
+Requirements: Node.js 20+ and npm. A Firebase project with Email/Password Authentication and Cloud Firestore enabled is required for the authenticated app.
 
 ```bash
 npm install
+cp .env.example .env
+# Fill in the six VITE_FIREBASE_* values from Firebase Console
 npm run dev
 ```
 
@@ -42,8 +47,8 @@ npm run preview
 
 ## Roadmap
 
-1. **Phase 1:** frontend and demo workflows (current)
-2. **Phase 2:** Firebase Authentication + Firestore and user-scoped security rules
+1. **Phase 1:** frontend and demo workflows (completed)
+2. **Phase 2:** Firebase Authentication + Firestore and user-scoped security rules (implemented; Firebase project configuration required)
 3. **Phase 3:** invoice calculations, payment ledger hardening and PDF generation
 4. **Phase 4:** email integration and reminder workflows
 5. **Phase 5:** secure client portal and subscription-ready billing architecture
@@ -52,3 +57,15 @@ npm run preview
 ## Security
 
 Do not put Firebase Admin credentials, service account keys, email provider secrets or payment provider secrets in frontend code. Phase 2 must enforce authorization in Firestore Security Rules and trusted server-side code; client-side filtering is not a security boundary.
+
+
+## Firebase setup
+
+1. In Firebase Console, create a project and register a Web App.
+2. Under Authentication → Sign-in method, enable Email/Password.
+3. Create a Cloud Firestore database.
+4. Copy the Web App config values into your local .env file and into Vercel → Project Settings → Environment Variables: VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID, VITE_FIREBASE_STORAGE_BUCKET, VITE_FIREBASE_MESSAGING_SENDER_ID, and VITE_FIREBASE_APP_ID.
+5. Publish firestore.rules from Firebase Console → Firestore → Rules, or run firebase deploy --only firestore:rules after installing and configuring the Firebase CLI.
+6. Redeploy the Vercel project after setting its environment variables.
+
+Data layout: users/{uid}/clients, users/{uid}/invoices, and users/{uid}/payments. The rules prevent one authenticated user from reading or writing another user's workspace. Firebase web configuration is public client configuration; never place service-account private keys in VITE variables.
