@@ -1,3 +1,4 @@
 export type Client={id:string;name:string;company:string;email:string;phone:string};
 export type Invoice={id:string;number:string;clientId:string;title:string;amount:number;paid:number;due:string;status:'Paid'|'Pending'|'Overdue'|'Partial';subtotal?:number;taxRate?:number;taxAmount?:number;discountRate?:number;discountAmount?:number};
 export type Payment={id:string;invoiceId:string;amount:number;date:string;method:string};
+export type Reminder={id:string;invoiceId:string;channel:'copy'|'whatsapp';status:'draft'|'handed_off';message:string;createdAt:string;recipient:string};
