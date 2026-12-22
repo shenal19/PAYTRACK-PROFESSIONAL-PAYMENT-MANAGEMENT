@@ -1,6 +1,6 @@
-import type { VercelRequest, VercelResponse } from "../_lib/server";
+import type { VercelRequest, VercelResponse } from "../_lib/server.js";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { firestore } from "../_lib/server";
+import { firestore } from "../_lib/server.js";
 
 export const config = { api: { bodyParser: false } };
 
