@@ -1,0 +1,75 @@
+# PAYTRACK provider integrations
+
+## Included server-side integrations
+
+- Razorpay subscription creation at `POST /api/billing/create-subscription`.
+- Razorpay webhook verification at `POST /api/billing/webhook`, including HMAC signature verification and event-id deduplication.
+- Resend invoice reminder email at `POST /api/email/send-reminder`.
+- Every user-facing endpoint verifies a Firebase ID token with Firebase Admin and checks the requested invoice/client under that user's UID.
+- Provider secrets are read only from server environment variables. They must never use a `VITE_*` prefix.
+
+## Required Vercel environment variables
+
+Firebase Admin:
+- `FIREBASE_SERVICE_ACCOUNT_JSON`: complete service-account JSON for the Firebase project. Add it as a sensitive server environment variable. Never commit it or paste it into source code/chat.
+
+Razorpay (start in Test Mode):
+- `RAZORPAY_KEY_ID`
+- `RAZORPAY_KEY_SECRET`
+- `RAZORPAY_WEBHOOK_SECRET`
+- `RAZORPAY_PLAN_STARTER`
+- `RAZORPAY_PLAN_PROFESSIONAL`
+- `RAZORPAY_PLAN_AGENCY`
+
+Create the three recurring plans in Razorpay Dashboard (Test Mode) with the intended billing interval and prices, then copy their plan IDs to the matching variables. The API does not accept client-supplied amounts or plan IDs.
+
+Resend:
+- `RESEND_API_KEY`
+- `RESEND_FROM_EMAIL`: a sender address verified in Resend (for example, a verified address on your domain).
+
+## Configure the Razorpay webhook
+
+Set the webhook URL to `https://YOUR_DOMAIN/api/billing/webhook` and configure the same webhook secret in `RAZORPAY_WEBHOOK_SECRET`. Subscribe to:
+- `subscription.activated`
+- `subscription.charged`
+- `subscription.authenticated`
+- `subscription.pending`
+- `subscription.halted`
+- `subscription.paused`
+- `subscription.resumed`
+- `subscription.cancelled`
+- `subscription.completed`
+
+The webhook stores the subscription state at `users/{uid}/billing/subscription`. The webhook event ledger is at `razorpayWebhookEvents/{eventId}`.
+
+## API contracts
+
+All user-facing routes require `Authorization: Bearer <Firebase ID token>`.
+
+Create subscription:
+```http
+POST /api/billing/create-subscription
+Content-Type: application/json
+
+{"plan":"professional"}
+```
+
+Send an invoice reminder:
+```http
+POST /api/email/send-reminder
+Content-Type: application/json
+
+{"invoiceId":"<your-invoice-document-id>"}
+```
+
+Email is sent only after an authenticated user explicitly calls the endpoint. No automatic or bulk emails are sent. Razorpay checkout is created only after an authenticated user requests a plan. Keep Razorpay in Test Mode until the full webhook lifecycle and cancellation/refund behaviour have been tested.
+
+## Remaining activation steps
+
+1. Add the environment variables above to Vercel as sensitive server variables (not `VITE_*`).
+2. Create the three Razorpay plans in Test Mode and configure the webhook.
+3. Verify the Resend sender domain/address.
+4. Deploy the branch and run authenticated test requests using a test Firebase account.
+5. Confirm webhook state updates and reminder email delivery before enabling live credentials.
+
+The existing free plan and manual invoice/payment ledger remain usable without provider configuration. A successful Razorpay subscription is stored as billing metadata; entitlement enforcement and a complete customer self-service cancellation portal are separate follow-up work and must not be inferred from a plan label.

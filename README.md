@@ -14,14 +14,15 @@ A premium payment-management SaaS frontend for freelancers, consultants, develop
 - Manual payment ledger with partial payments and overpayment validation
 - Persisted reminder drafts and WhatsApp handoff history (handoff is not delivery)
 - Read-only invoice client portal with high-entropy share tokens and owner revocation
-- Subscription-ready billing architecture; checkout is intentionally not activated
+- Razorpay subscription creation and signed webhook processing (provider credentials and plan IDs required)
+- Resend invoice reminder email endpoint (verified sender and API key required)
 - Analytics screens and light/dark theme
 - Firebase Email/Password authentication, account creation, sign-in and password reset
 - Private Firestore collections for each user's clients, invoices and payments
 - Live Firestore listeners and persistent record synchronization
 - Firestore Security Rules scoped to the authenticated user's UID
 
-> **Phase 2 note:** Firebase Authentication and Firestore integration are implemented, but they become active only after you configure a Firebase project and the VITE_FIREBASE_* environment variables. The landing-page preview and monthly chart are illustrative. Email delivery, WhatsApp API and subscription checkout are not connected. Opening WhatsApp does not send a message.
+> **Phase 2 note:** Firebase Authentication and Firestore integration are implemented, but they become active only after you configure a Firebase project and the VITE_FIREBASE_* environment variables. The landing-page preview and monthly chart are illustrative. Email and Razorpay server endpoints are included but require server credentials and provider configuration. WhatsApp remains a user-initiated handoff, not delivery confirmation. Opening WhatsApp does not send a message.
 
 ## Stack
 
@@ -72,3 +73,6 @@ Do not put Firebase Admin credentials, service account keys, email provider secr
 
 Data layout: users/{uid}/clients, users/{uid}/invoices, users/{uid}/payments, users/{uid}/reminders, and publicInvoiceLinks/{token} for deliberately shared invoice projections. The rules prevent one authenticated user from reading or writing another user's workspace. Firebase web configuration is public client configuration; never place service-account private keys in VITE variables.
 \n## Phase 4–6 setup notes\n\n- Reminder history is stored at `users/{uid}/reminders`; publish the updated Firestore rules before using it.\n- Client portal snapshots are stored at `publicInvoiceLinks/{token}`. Anyone with the random link can view that invoice only; do not post links publicly. Owners can revoke a link from the invoice actions; the app deletes the public projection and clears the token from the owner's invoice record.\n- Run `npm test` and `npm run build` before deployment.\n- See [billing and portal architecture](docs/BILLING_AND_PORTAL_ARCHITECTURE.md) for the secure provider boundary and free-tier limitations.\n
+## Provider setup
+
+See [provider integrations](docs/PROVIDER-INTEGRATIONS.md) for Razorpay Test Mode, Resend, Firebase Admin server credentials, webhook setup and API contracts. Do not put provider secrets in `VITE_*` variables.
