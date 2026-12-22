@@ -1,5 +1,5 @@
-import type { VercelRequest, VercelResponse } from "../_lib/server";
-import { firestore, handleError, methodNotAllowed, requireUser } from "../_lib/server";
+import type { VercelRequest, VercelResponse } from "../_lib/server.js";
+import { firestore, handleError, methodNotAllowed, requireUser } from "../_lib/server.js";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") return methodNotAllowed(res, "POST");
