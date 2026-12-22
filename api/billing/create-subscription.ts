@@ -1,5 +1,5 @@
-import type { VercelRequest, VercelResponse } from "../_lib/server";
-import { handleError, methodNotAllowed, requireUser } from "../_lib/server";
+import type { VercelRequest, VercelResponse } from "../_lib/server.js";
+import { handleError, methodNotAllowed, requireUser } from "../_lib/server.js";
 
 const plans = {
   starter: { env: "RAZORPAY_PLAN_STARTER", label: "Starter" },
