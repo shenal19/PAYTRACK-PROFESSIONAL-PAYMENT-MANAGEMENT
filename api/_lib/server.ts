@@ -1,7 +1,17 @@
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+export interface VercelRequest extends AsyncIterable<Uint8Array | string> {
+  method?: string;
+  headers: Record<string, string | string[] | undefined>;
+  body?: any;
+}
+export interface VercelResponse {
+  setHeader(name: string, value: string): void;
+  status(code: number): VercelResponse;
+  json(value: unknown): VercelResponse;
+  end(): VercelResponse;
+}
 
 function adminApp() {
   if (getApps().length) return getApps()[0]!;
@@ -12,7 +22,7 @@ function adminApp() {
 }
 
 export async function requireUser(req: VercelRequest) {
-  const header = req.headers.authorization || "";
+  const header = String(req.headers.authorization || "");
   if (!header.startsWith("Bearer ")) throw Object.assign(new Error("Missing bearer token"), { status: 401 });
   const token = header.slice(7);
   try { return await getAuth(adminApp()).verifyIdToken(token); }
