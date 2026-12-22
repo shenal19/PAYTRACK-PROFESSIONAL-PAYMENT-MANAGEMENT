@@ -9,9 +9,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const paymentId = String(req.body?.paymentId || "");
     const subscriptionId = String(req.body?.subscriptionId || "");
     const signature = String(req.body?.signature || "");
+    const returnedSubscriptionId = String(req.body?.returnedSubscriptionId || subscriptionId);
     const secret = process.env.RAZORPAY_KEY_SECRET || "";
     const keyId = process.env.RAZORPAY_KEY_ID || "";
-    if (!paymentId || !subscriptionId || !signature) return res.status(400).json({ error: "Missing Razorpay checkout verification fields." });
+    if (!paymentId || !subscriptionId || !signature || returnedSubscriptionId !== subscriptionId) return res.status(400).json({ error: "Missing Razorpay checkout verification fields." });
     if (!keyId.startsWith("rzp_test_") || !secret) return res.status(503).json({ error: "Razorpay Test Mode credentials are not configured." });
 
     const ref = firestore().collection("users").doc(user.uid).collection("billing").doc("subscription");
