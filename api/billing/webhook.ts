@@ -33,9 +33,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const statusByEvent: Record<string,string> = {
       "subscription.activated": "active",
       "subscription.charged": "active",
-      "subscription.authenticated": "pending",
+      "subscription.authenticated": "authenticated",
       "subscription.pending": "pending",
       "subscription.halted": "past_due",
+      "subscription.updated": "active",
       "subscription.paused": "paused",
       "subscription.resumed": "active",
       "subscription.cancelled": "cancelled",
