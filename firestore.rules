@@ -8,14 +8,20 @@ service cloud.firestore {
       && request.auth.uid == userId
       && collectionName in ['clients', 'invoices', 'payments', 'reminders'];
    }
+   // Subscription state is written only by the verified Razorpay webhook
+   // through Firebase Admin. Signed-in owners may read their own status.
+   match /billing/{documentId} {
+    allow read: if request.auth != null && request.auth.uid == userId;
+    allow write: if false;
+   }
   }
- }
- match /publicInvoiceLinks/{token} {
-  allow get: if true;
-  allow list: if false;
-  allow create: if request.auth != null && request.resource.data.ownerUid == request.auth.uid
+  match /publicInvoiceLinks/{token} {
+   allow get: if true;
+   allow list: if false;
+   allow create: if request.auth != null && request.resource.data.ownerUid == request.auth.uid
     && request.resource.data.keys().hasOnly(['ownerUid','invoiceNumber','title','amount','paid','due','status','clientName','businessName','createdAt']);
-  allow update: if request.auth != null && resource.data.ownerUid == request.auth.uid && request.resource.data.ownerUid == request.auth.uid && request.resource.data.keys().hasOnly(['ownerUid','invoiceNumber','title','amount','paid','due','status','clientName','businessName','createdAt']);
-  allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+   allow update: if request.auth != null && resource.data.ownerUid == request.auth.uid && request.resource.data.ownerUid == request.auth.uid && request.resource.data.keys().hasOnly(['ownerUid','invoiceNumber','title','amount','paid','due','status','clientName','businessName','createdAt']);
+   allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+  }
  }
 }
