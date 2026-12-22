@@ -44,7 +44,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       planChecks[name] = r.ok ? {
         configured: true, found: true, idMatches: d.id === planId, period: d.period, interval: d.interval,
         item: d.item ? { amount: d.item.amount, currency: d.item.currency, name: d.item.name } : null,
-        active: d.status === "active",
+        note: "Plan endpoint returned HTTP 200; Razorpay plan objects do not provide a subscription activation status.",
       } : { configured: true, found: false, httpStatus: r.status, errorCode: d?.error?.code || null, errorDescription: d?.error?.description || null };
     }
 
