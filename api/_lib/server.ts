@@ -25,8 +25,16 @@ export async function requireUser(req: VercelRequest) {
   const header = String(req.headers.authorization || "");
   if (!header.startsWith("Bearer ")) throw Object.assign(new Error("Missing bearer token"), { status: 401 });
   const token = header.slice(7);
-  try { return await getAuth(adminApp()).verifyIdToken(token); }
-  catch (error) { const code = typeof error === "object" && error && "code" in error ? String((error as {code:unknown}).code) : "unknown"; console.error("Firebase ID token verification failed:", code); const message = code === "auth/id-token-expired" ? "Your Firebase session expired. Sign out and sign in again." : code === "auth/argument-error" || code === "auth/invalid-id-token" ? "Firebase rejected the ID token. Check that the client and Admin SDK use the same Firebase project." : "Firebase could not verify your sign-in session. Please sign in again."; throw Object.assign(new Error(message), { status: 401 }); }
+  // Initialize Admin outside the token-verification catch so missing server
+  // credentials are reported as configuration errors (500), not false 401s.
+  const app = adminApp();
+  try { return await getAuth(app).verifyIdToken(token); }
+  catch (error) {
+    const code = typeof error === "object" && error && "code" in error ? String((error as {code:unknown}).code) : "unknown";
+    console.error("Firebase ID token verification failed:", code);
+    const message = code === "auth/id-token-expired" ? "Your Firebase session expired. Sign out and sign in again." : code === "auth/argument-error" || code === "auth/invalid-id-token" ? "Firebase rejected the ID token. Check that the client and Admin SDK use the same Firebase project." : "Firebase could not verify your sign-in session. Please sign in again.";
+    throw Object.assign(new Error(message), { status: 401 });
+  }
 }
 
 export function firestore() { adminApp(); return getFirestore(); }
