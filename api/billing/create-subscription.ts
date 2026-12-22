@@ -1,4 +1,4 @@
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+import type { VercelRequest, VercelResponse } from "../_lib/server";
 import { handleError, methodNotAllowed, requireUser } from "../_lib/server";
 
 const plans = {
