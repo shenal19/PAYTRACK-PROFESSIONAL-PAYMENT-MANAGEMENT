@@ -1,10 +1,10 @@
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+import type { VercelRequest, VercelResponse } from "../_lib/server";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { firestore } from "../_lib/server";
 
 export const config = { api: { bodyParser: false } };
 
-async function rawBody(req: VercelRequest): Promise<Buffer> {
+async function rawBody(req: VercelRequest): Promise<Uint8Array> {
   const chunks: Buffer[] = [];
   for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
   return Buffer.concat(chunks);
@@ -22,7 +22,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     try { supplied = Buffer.from(signature, "hex"); } catch { return res.status(400).end(); }
     if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return res.status(400).json({ error: "Invalid webhook signature" });
 
-    const event = JSON.parse(body.toString("utf8"));
+    const event = JSON.parse(new TextDecoder().decode(body));
     const eventId = String(req.headers["x-razorpay-event-id"] || "");
     const subscription = event?.payload?.subscription?.entity;
     const userId = subscription?.notes?.userId;
