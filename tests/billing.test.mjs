@@ -31,7 +31,7 @@ test('paid entitlements require an active subscription', () => {
 test('plan catalogue remains INR monthly pricing', () => {
   assert.deepEqual(
     Object.fromEntries(Object.entries(PAYTRACK_PLANS).map(([key, value]) => [key, value.amount])),
-    { starter: 299, professional: 799, agency: 1299 }
+    { starter: 299, professional: 799, agency: 1499 }
   );
 });
 
