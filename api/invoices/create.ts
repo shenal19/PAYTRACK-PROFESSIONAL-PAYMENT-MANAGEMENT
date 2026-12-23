@@ -21,11 +21,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (typeof due !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(due) || Number.isNaN(Date.parse(due + "T00:00:00Z"))) {
       return res.status(400).json({ error: "Enter a valid invoice due date." });
     }
-    if (subtotal !== undefined && (typeof subtotal !== "number" || !Number.isFinite(subtotal) || subtotal <= 0)) return res.status(400).json({ error: "Invalid invoice subtotal." });
+    if (typeof subtotal !== "number" || !Number.isFinite(subtotal) || subtotal <= 0) return res.status(400).json({ error: "Invalid invoice subtotal." });
     if (!validRate(taxRate) || !validRate(discountRate)) return res.status(400).json({ error: "Tax and discount rates must be between 0 and 100." });
-    for (const value of [taxAmount, discountAmount]) {
-      if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return res.status(400).json({ error: "Invoice adjustments are invalid." });
-    }
+    let totals;
+    try { totals = calculateInvoiceTotals(subtotal, { taxRate, discountRate }); }
+    catch (error) { return res.status(400).json({ error: error instanceof Error ? error.message : "Invoice adjustments are invalid." }); }
+    if (Math.abs(totals.total - amount) > 0.01) return res.status(400).json({ error: "Invoice total does not match its subtotal, tax and discount." });
 
     const db = firestore();
     const userRef = db.collection("users").doc(user.uid);
@@ -60,10 +61,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const status = due < now.toISOString().slice(0, 10) ? "Overdue" : "Pending";
       created = {
         id: invoiceRef.id, number: invoiceNumber, clientId, title: title.trim(),
-        amount: Math.round(amount * 100) / 100, paid: 0, due, status,
-        subtotal: typeof subtotal === "number" ? Math.round(subtotal * 100) / 100 : Math.round(amount * 100) / 100,
-        taxRate, taxAmount: Math.round(taxAmount * 100) / 100,
-        discountRate, discountAmount: Math.round(discountAmount * 100) / 100,
+        amount: totals.total, paid: 0, due, status,
+        subtotal: totals.subtotal, taxRate, taxAmount: totals.tax,
+        discountRate, discountAmount: totals.discount,
         createdAt: now.toISOString(),
       };
       tx.create(invoiceRef, created);
