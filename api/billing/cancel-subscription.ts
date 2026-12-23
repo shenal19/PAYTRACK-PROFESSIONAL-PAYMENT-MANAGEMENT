@@ -23,20 +23,48 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(503).json({ error: "Subscription management is available only with configured Razorpay Test Mode credentials." });
     }
     const auth = "Basic " + Buffer.from(keyId + ":" + keySecret).toString("base64");
-    const response = await fetch("https://api.razorpay.com/v1/subscriptions/" + encodeURIComponent(String(subscription.subscriptionId)) + "/cancel", {
+    // Read the provider's current state first. This makes retries safe when the
+    // browser timed out after Razorpay accepted an earlier cancellation request.
+    const subscriptionUrl = "https://api.razorpay.com/v1/subscriptions/" + encodeURIComponent(String(subscription.subscriptionId));
+    const currentResponse = await fetch(subscriptionUrl, { headers: { Authorization: auth } });
+    const current = await currentResponse.json().catch(() => ({}));
+    if (!currentResponse.ok || current?.id !== subscription.subscriptionId) {
+      return res.status(502).json({ error: "PAYTRACK could not verify the subscription with Razorpay.", details: current?.error?.description || "Provider lookup failed. Refresh status and retry." });
+    }
+    if (current.status === "cancelled" || current.status === "completed" || current.status === "expired") {
+      await ref.set({
+        status: current.status === "completed" ? "expired" : current.status,
+        cancelAtCycleEnd: false,
+        currentEnd: current.current_end || subscription.currentEnd || null,
+        updatedAt: new Date().toISOString(),
+        lastProviderSyncAt: new Date().toISOString(),
+      }, { merge: true });
+      return res.status(200).json({ cancelled: true, cancelAtCycleEnd: false, message: "This subscription is already inactive." });
+    }
+    if (subscription.cancelAtCycleEnd) {
+      return res.status(200).json({ cancelled: true, cancelAtCycleEnd: true, message: "Cancellation is already scheduled for the end of the current billing period." });
+    }
+    const providerStatus = String(current.status || "");
+    if (!["active", "authenticated", "pending", "halted", "paused"].includes(providerStatus)) {
+      return res.status(409).json({ error: "Razorpay does not allow cancellation from the current subscription state.", details: "Current provider status: " + (providerStatus || "unknown") });
+    }
+    const response = await fetch(subscriptionUrl + "/cancel", {
       method: "POST",
       headers: { Authorization: auth, "Content-Type": "application/json" },
-      body: JSON.stringify({ cancel_at_cycle_end: 1 }),
+      // Razorpay expects a boolean, not the numeric value 1.
+      body: JSON.stringify({ cancel_at_cycle_end: true }),
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
       return res.status(502).json({ error: "Razorpay could not schedule cancellation.", details: result?.error?.description || "Provider error" });
     }
     await ref.set({
+      status: current.status === "halted" ? "past_due" : current.status,
       cancelAtCycleEnd: true,
-      currentEnd: result.current_end || subscription.currentEnd || null,
+      currentEnd: result.current_end || current.current_end || subscription.currentEnd || null,
       cancellationRequestedAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
+      lastProviderSyncAt: new Date().toISOString(),
     }, { merge: true });
     return res.status(200).json({ cancelled: true, cancelAtCycleEnd: true, message: "Cancellation scheduled for the end of the current billing period." });
   } catch (error) { return handleError(res, error); }
