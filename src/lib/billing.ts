@@ -6,7 +6,7 @@ export const PAYTRACK_PLANS = {
 
 export type SubscriptionStatus = "created" | "authenticated" | "pending" | "active" | "past_due" | "paused" | "cancelled" | "expired" | "completed" | "unknown";
 
-const checkoutBlockingStatuses = new Set<SubscriptionStatus>(["active", "authenticated", "pending", "past_due", "paused"]);
+const checkoutBlockingStatuses = new Set<SubscriptionStatus>(["created", "active", "authenticated", "pending", "past_due", "paused"]);
 const cancellationAllowedStatuses = new Set<SubscriptionStatus>(["active", "authenticated", "pending", "past_due", "paused"]);
 
 export function isSubscriptionBlockingCheckout(status: string | null | undefined): boolean {
