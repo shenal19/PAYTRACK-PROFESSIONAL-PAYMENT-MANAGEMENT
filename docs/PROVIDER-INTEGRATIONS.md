@@ -98,3 +98,15 @@ Current policy:
 Client-side invoice creation is denied by Firestore rules. The Admin SDK endpoint is the only invoice-creation path. The user's invoice usage counters and invoice-number sequence are server-managed and inaccessible to browser clients.
 
 **Deployment requirement:** after merging changes to `firestore.rules`, deploy rules to Firebase project `paytrack-b7417` with `firebase deploy --only firestore:rules --project paytrack-b7417`. Do not deploy application code before these rules are released, or invoice creation will be rejected by Firestore.
+
+
+## Resend delivery status
+
+Configure a Resend webhook pointing to `https://paytrack-lilac.vercel.app/api/email/webhook` and subscribe to:
+- `email.delivered`
+- `email.bounced`
+- `email.complained`
+- `email.delivery_delayed`
+- `email.failed`
+
+Store the webhook signing secret as `RESEND_WEBHOOK_SECRET` in Vercel. The endpoint verifies Svix signature and timestamp headers, deduplicates event IDs, and updates the corresponding reminder record. Email send endpoints record provider acceptance as `accepted`; only a signed `email.delivered` event changes the status to `delivered`. Provider acceptance is not represented as confirmed inbox delivery.
