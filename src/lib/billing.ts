@@ -20,7 +20,7 @@ export function canCancelSubscription(status: string | null | undefined, cancelA
 }
 
 export function hasPaidEntitlement(status: string | null | undefined): boolean {
-  return status === "active" || status === "authenticated";
+  return status === "active";
 }
 
 export function getMonthlyInvoiceLimit(
@@ -31,7 +31,7 @@ export function getMonthlyInvoiceLimit(
   nowSeconds = Math.floor(Date.now() / 1000),
 ): number | null {
   const entitlementStillValid = hasPaidEntitlement(status) &&
-    !(cancelAtCycleEnd && currentEnd !== null && currentEnd !== undefined && currentEnd <= nowSeconds);
+    (!cancelAtCycleEnd || (currentEnd !== null && currentEnd !== undefined && currentEnd > nowSeconds));
   if (!entitlementStillValid) return FREE_MONTHLY_INVOICE_LIMIT;
   if (plan === "starter") return PAYTRACK_PLANS.starter.monthlyInvoiceLimit;
   if (plan === "professional" || plan === "agency") return null;
