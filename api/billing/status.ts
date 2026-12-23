@@ -32,6 +32,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           const update = {
             status,
             currentEnd: providerData.current_end || null,
+            cancelAtCycleEnd: Boolean(providerData.has_scheduled_changes || providerData.cancel_at_cycle_end || data.cancelAtCycleEnd),
             updatedAt: new Date().toISOString(),
             lastProviderSyncAt: new Date().toISOString(),
           };
