@@ -48,3 +48,13 @@
 .portal-amounts div{display:flex;flex-direction:column;gap:8px;padding:14px;background:var(--surface2);border-radius:9px}
 .portal-amounts b{font:700 17px Manrope}
 @media(max-width:520px){.portal-card{padding:23px 18px}.portal-amounts{grid-template-columns:1fr}}
+
+
+/* Subscription plan selection and safe integration test actions */
+.plan-actions .plan-choice { transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease; }
+.plan-actions .plan-choice.selected-plan { background: #2563eb; border-color: #2563eb; color: #fff; box-shadow: 0 3px 10px rgba(37, 99, 235, .2); }
+.plan-actions .plan-choice.selected-plan:hover:not(:disabled) { background: #1d4ed8; border-color: #1d4ed8; }
+.plan-actions .plan-choice:focus-visible { outline: 3px solid rgba(59, 130, 246, .35); outline-offset: 2px; }
+.integration-test { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+.integration-test h3 { margin: 0 0 8px; }
+.integration-test p[role="status"] { overflow-wrap: anywhere; }
