@@ -2,14 +2,18 @@ rules_version = '2';
 service cloud.firestore {
  match /databases/{database}/documents {
   match /users/{userId} {
-   allow read, create, update, delete: if request.auth != null && request.auth.uid == userId;
+   // The workspace root profile document only. Do not grant blanket access
+   // here: Firestore combines matching allow statements with OR semantics.
+   allow read, create, update: if request.auth != null && request.auth.uid == userId;
+
    match /{collectionName}/{documentId} {
     allow read, create, update, delete: if request.auth != null
       && request.auth.uid == userId
       && collectionName in ['clients', 'reminders'];
    }
-   // Invoice creation, payment totals and invoice status are server-managed.
-   // Browser clients may only add/remove a portalToken when sharing/revoking a portal.
+
+   // Invoice creation and financial fields are server-managed.
+   // Browser clients may change only the portalToken when sharing/revoking.
    match /invoices/{invoiceId} {
     allow read, delete: if request.auth != null && request.auth.uid == userId;
     allow create: if false;
@@ -18,12 +22,14 @@ service cloud.firestore {
       && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['portalToken'])
       && (!('portalToken' in request.resource.data) || request.resource.data.portalToken is string);
    }
-   // Payment records are created only by the authenticated Admin SDK endpoint.
+
+   // Payment records are written only by authenticated Admin SDK endpoints.
    match /payments/{paymentId} {
     allow read: if request.auth != null && request.auth.uid == userId;
     allow write: if false;
    }
-   // Subscription and usage counters are managed only by trusted server code.
+
+   // Subscription and quota state is managed only by trusted server code.
    match /billing/{documentId} {
     allow read: if request.auth != null && request.auth.uid == userId;
     allow write: if false;
@@ -36,12 +42,17 @@ service cloud.firestore {
    }
   }
  }
+
  match /publicInvoiceLinks/{token} {
   allow get: if true;
   allow list: if false;
-  allow create: if request.auth != null && request.resource.data.ownerUid == request.auth.uid
+  allow create: if request.auth != null
+    && request.resource.data.ownerUid == request.auth.uid
     && request.resource.data.keys().hasOnly(['ownerUid','invoiceNumber','title','amount','paid','due','status','clientName','businessName','createdAt']);
-  allow update: if request.auth != null && resource.data.ownerUid == request.auth.uid && request.resource.data.ownerUid == request.auth.uid && request.resource.data.keys().hasOnly(['ownerUid','invoiceNumber','title','amount','paid','due','status','clientName','businessName','createdAt']);
+  allow update: if request.auth != null
+    && resource.data.ownerUid == request.auth.uid
+    && request.resource.data.ownerUid == request.auth.uid
+    && request.resource.data.keys().hasOnly(['ownerUid','invoiceNumber','title','amount','paid','due','status','clientName','businessName','createdAt']);
   allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
  }
 }
