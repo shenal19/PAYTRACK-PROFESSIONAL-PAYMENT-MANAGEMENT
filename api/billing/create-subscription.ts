@@ -5,7 +5,7 @@ import { firestore, handleError, methodNotAllowed, requireUser } from "../_lib/s
 const plans = {
   starter: { env: "RAZORPAY_PLAN_STARTER", label: "Starter", amount: 299 },
   professional: { env: "RAZORPAY_PLAN_PROFESSIONAL", label: "Professional", amount: 799 },
-  agency: { env: "RAZORPAY_PLAN_AGENCY", label: "Agency", amount: 1299 },
+  agency: { env: "RAZORPAY_PLAN_AGENCY", label: "Agency", amount: 1499 },
 } as const;
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
