@@ -38,6 +38,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!currentResponse.ok || current?.id !== existingId) {
         return res.status(502).json({ error: "PAYTRACK could not verify your existing Razorpay subscription. Check Test Mode credentials and refresh billing status.", details: current?.error?.description || "Subscription lookup failed." });
       }
+      if (saved.plan === planKey && current.plan_id && current.plan_id !== planId) {
+        return res.status(409).json({ error: "The existing subscription uses a different Razorpay plan ID. Resolve it in Razorpay Dashboard before retrying." });
+      }
       // Only release an abandoned checkout when Razorpay confirms it is still
       // created and has no successful charges. Never auto-cancel an authorized,
       // pending, or paid subscription.
