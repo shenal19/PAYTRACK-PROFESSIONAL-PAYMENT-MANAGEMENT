@@ -8,6 +8,12 @@ service cloud.firestore {
       && request.auth.uid == userId
       && collectionName in ['clients', 'invoices', 'payments', 'reminders'];
    }
+   // Subscription state is written only by trusted server-side billing handlers.
+   // Workspace owners may read their own billing status, never edit entitlements.
+   match /billing/{documentId} {
+    allow read: if request.auth != null && request.auth.uid == userId;
+    allow write: if false;
+   }
   }
  }
  match /publicInvoiceLinks/{token} {
