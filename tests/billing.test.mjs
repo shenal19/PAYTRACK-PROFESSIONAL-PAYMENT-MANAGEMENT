@@ -30,3 +30,31 @@ test('plan catalogue remains INR monthly pricing', () => {
     { starter: 299, professional: 799, agency: 1299 }
   );
 });
+
+import { getMonthlyInvoiceLimit, isWithinMonthlyInvoiceLimit, FREE_MONTHLY_INVOICE_LIMIT } from '../src/lib/billing.ts';
+
+test('free workspace is limited to three invoices per UTC month', () => {
+  assert.equal(FREE_MONTHLY_INVOICE_LIMIT, 3);
+  assert.equal(getMonthlyInvoiceLimit(undefined, undefined), 3);
+  assert.equal(isWithinMonthlyInvoiceLimit(2, 3), true);
+  assert.equal(isWithinMonthlyInvoiceLimit(3, 3), false);
+});
+
+test('paid plan quotas follow the selected active subscription', () => {
+  assert.equal(getMonthlyInvoiceLimit('starter', 'active'), 10);
+  assert.equal(getMonthlyInvoiceLimit('professional', 'active'), null);
+  assert.equal(getMonthlyInvoiceLimit('agency', 'active'), null);
+  assert.equal(getMonthlyInvoiceLimit('professional', 'pending'), 3);
+});
+
+test('period-end cancellation retains paid quota only until currentEnd', () => {
+  const now = 2_000_000_000;
+  assert.equal(getMonthlyInvoiceLimit('professional', 'active', true, now + 100, now), null);
+  assert.equal(getMonthlyInvoiceLimit('professional', 'active', true, now - 100, now), 3);
+  assert.equal(getMonthlyInvoiceLimit('professional', 'cancelled', false, null, now), 3);
+});
+
+test('unknown plan/status cannot grant unlimited invoice creation', () => {
+  assert.equal(getMonthlyInvoiceLimit('enterprise', 'active'), 3);
+  assert.equal(getMonthlyInvoiceLimit('professional', 'created'), 3);
+});
