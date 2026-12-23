@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isSubscriptionBlockingCheckout, canCancelSubscription, hasPaidEntitlement, PAYTRACK_PLANS } from '../src/lib/billing.ts';
+import {
+  isSubscriptionBlockingCheckout, canCancelSubscription, hasPaidEntitlement,
+  PAYTRACK_PLANS, getMonthlyInvoiceLimit, isWithinMonthlyInvoiceLimit,
+  FREE_MONTHLY_INVOICE_LIMIT,
+} from '../src/lib/billing.ts';
 
 test('active and pending subscriptions block duplicate checkout', () => {
   for (const status of ['created', 'active', 'authenticated', 'pending', 'past_due', 'paused']) {
@@ -31,8 +35,6 @@ test('plan catalogue remains INR monthly pricing', () => {
   );
 });
 
-import { getMonthlyInvoiceLimit, isWithinMonthlyInvoiceLimit, FREE_MONTHLY_INVOICE_LIMIT } from '../src/lib/billing.ts';
-
 test('free workspace is limited to three invoices per UTC month', () => {
   assert.equal(FREE_MONTHLY_INVOICE_LIMIT, 3);
   assert.equal(getMonthlyInvoiceLimit(undefined, undefined), 3);
@@ -50,7 +52,8 @@ test('paid plan quotas follow the selected active subscription', () => {
 test('period-end cancellation retains paid quota only until currentEnd', () => {
   const now = 2_000_000_000;
   assert.equal(getMonthlyInvoiceLimit('professional', 'active', true, now + 100, now), null);
-  assert.equal(getMonthlyInvoiceLimit('professional', 'active', true, now - 100, now), 3);\n  assert.equal(getMonthlyInvoiceLimit('professional', 'active', true, null, now), 3);
+  assert.equal(getMonthlyInvoiceLimit('professional', 'active', true, now - 100, now), 3);
+  assert.equal(getMonthlyInvoiceLimit('professional', 'active', true, null, now), 3);
   assert.equal(getMonthlyInvoiceLimit('professional', 'cancelled', false, null, now), 3);
 });
 
