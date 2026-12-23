@@ -2,7 +2,7 @@ name: PAYTRACK CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, phase3-billing-firestore-node24]
   pull_request:
     branches: [main]
 
