@@ -1,7 +1,7 @@
 export const PAYTRACK_PLANS = {
   starter: { label: "Starter", amount: 299, monthlyInvoiceLimit: 10 },
   professional: { label: "Professional", amount: 799, monthlyInvoiceLimit: null },
-  agency: { label: "Agency", amount: 1299, monthlyInvoiceLimit: null },
+  agency: { label: "Agency", amount: 1499, monthlyInvoiceLimit: null },
 } as const;
 
 export type SubscriptionStatus = "created" | "authenticated" | "pending" | "active" | "past_due" | "paused" | "cancelled" | "expired" | "completed" | "unknown";
