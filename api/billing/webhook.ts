@@ -48,7 +48,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         tx.set(db.collection("users").doc(userId).collection("billing").doc("subscription"), {
           provider: "razorpay", subscriptionId: subscription.id, plan: subscription.notes?.plan || "unknown",
           status, currentEnd: subscription.current_end || null, updatedAt: new Date().toISOString(),
-          lastWebhookEvent: event.event, lastWebhookEventId: eventId,\n          lastWebhookEvent: event.event, lastWebhookEventId: eventId,
+          lastWebhookEvent: event.event, lastWebhookEventId: eventId,
         }, { merge: true });
       }
       tx.create(eventRef, { event: event.event || "unknown", subscriptionId: subscription.id, receivedAt: new Date().toISOString() });

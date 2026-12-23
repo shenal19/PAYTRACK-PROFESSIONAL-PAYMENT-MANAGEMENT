@@ -1,9 +1,9 @@
 import type {Client,Invoice} from './types';
 
 const escapeHtml=(value:string)=>value.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char] as string));
-const money=(value:number,currency:string)=>new Intl.NumberFormat(undefined,{style:'currency',currency}).format(value);
+const money=(value:number,currency:string)=>new Intl.NumberFormat('en-IN',{style:'currency',currency}).format(value);
 
-export function printInvoice(invoice:Invoice,client:Client|undefined,currency='EUR'):void {
+export function printInvoice(invoice:Invoice,client:Client|undefined,currency='INR'):void {
   const popup=window.open('','_blank','width=900,height=700');
   if(!popup) throw new Error('Allow pop-ups to print or save this invoice as PDF.');
   const rows: Array<[string, number]> = [
