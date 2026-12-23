@@ -8,6 +8,18 @@ const plans = {
   agency: { env: "RAZORPAY_PLAN_AGENCY", label: "Agency", amount: 1499 },
 } as const;
 
+const providerStatus = (status: string): string => ({
+  created: "created",
+  authenticated: "authenticated",
+  active: "active",
+  pending: "pending",
+  halted: "past_due",
+  paused: "paused",
+  cancelled: "cancelled",
+  completed: "expired",
+  expired: "expired",
+}[status] || "unknown");
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") return methodNotAllowed(res, "POST");
   try {
@@ -15,12 +27,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const planKey = String(req.body?.plan || "") as keyof typeof plans;
     if (!Object.prototype.hasOwnProperty.call(plans, planKey)) return res.status(400).json({ error: "Choose a valid plan" });
     const plan = plans[planKey];
-    const billingRef = firestore().collection("users").doc(user.uid).collection("billing").doc("subscription");
-    const existing = await billingRef.get();
-    const existingStatus = String(existing.data()?.status || "");
-    if (existing.exists && isSubscriptionBlockingCheckout(existingStatus)) {
-      return res.status(409).json({ error: "An existing subscription is already associated with this account. Manage or cancel it before starting another plan." });
-    }
     const planId = process.env[plan.env];
     const keyId = process.env.RAZORPAY_KEY_ID || "";
     const keySecret = process.env.RAZORPAY_KEY_SECRET || "";
@@ -28,6 +34,49 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!keyId.startsWith("rzp_test_")) return res.status(503).json({ error: "PAYTRACK expects Razorpay Test Mode credentials. Configure a matching rzp_test_ key ID and secret." });
 
     const auth = "Basic " + Buffer.from(keyId + ":" + keySecret).toString("base64");
+    const db = firestore();
+    const userRef = db.collection("users").doc(user.uid);
+    const billingRef = userRef.collection("billing").doc("subscription");
+    const existing = await billingRef.get();
+    const saved = existing.data() || {};
+    const existingStatus = String(saved.status || "");
+    if (existing.exists && isSubscriptionBlockingCheckout(existingStatus)) {
+      if (saved.plan !== planKey) {
+        return res.status(409).json({ error: "A subscription attempt for another plan already exists. Refresh billing status and cancel or finish that attempt before choosing a different plan." });
+      }
+      const existingId = String(saved.subscriptionId || "");
+      if (!existingId) return res.status(409).json({ error: "An incomplete subscription record exists. Contact support before retrying checkout." });
+      const currentResponse = await fetch("https://api.razorpay.com/v1/subscriptions/" + encodeURIComponent(existingId), {
+        headers: { Authorization: auth },
+      });
+      const current = await currentResponse.json();
+      if (!currentResponse.ok || current?.id !== existingId) {
+        return res.status(502).json({ error: "PAYTRACK could not verify your existing Razorpay subscription. Check Test Mode credentials and refresh billing status.", details: current?.error?.description || "Subscription lookup failed." });
+      }
+      if (current.plan_id && current.plan_id !== planId) {
+        return res.status(409).json({ error: "The existing subscription uses a different Razorpay plan. It must be resolved before starting this plan." });
+      }
+      const syncedStatus = providerStatus(String(current.status || ""));
+      if (["created", "authenticated", "pending"].includes(String(current.status))) {
+        await billingRef.set({
+          status: syncedStatus,
+          currentEnd: current.current_end || null,
+          updatedAt: new Date().toISOString(),
+          lastProviderSyncAt: new Date().toISOString(),
+        }, { merge: true });
+        return res.status(200).json({ subscriptionId: existingId, plan: plan.label, status: syncedStatus, keyId, reused: true });
+      }
+      await billingRef.set({
+        status: syncedStatus,
+        currentEnd: current.current_end || null,
+        updatedAt: new Date().toISOString(),
+        lastProviderSyncAt: new Date().toISOString(),
+      }, { merge: true });
+      if (!["cancelled", "completed", "expired"].includes(String(current.status))) {
+        return res.status(409).json({ error: "Your existing Razorpay subscription is " + (current.status || "in an unresolved state") + ". Refresh billing status or manage that subscription before starting another." });
+      }
+    }
+
     const planResponse = await fetch("https://api.razorpay.com/v1/plans/" + encodeURIComponent(planId), {
       headers: { Authorization: auth },
     });
@@ -55,13 +104,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (!data?.id) return res.status(502).json({ error: "Razorpay returned no subscription ID." });
-    await firestore().collection("users").doc(user.uid).collection("billing").doc("subscription").set({
+    await billingRef.set({
       provider: "razorpay", subscriptionId: data.id, plan: planKey, planName: plan.label,
       amount: plan.amount, currency: "INR", status: data.status || "created",
+      currentEnd: data.current_end || null,
       createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
     }, { merge: true });
-    // Use Standard Checkout with subscription_id so eligible recurring methods
-    // (card recurring and eMandate) are offered in the modal.
     return res.status(200).json({ subscriptionId: data.id, plan: plan.label, status: data.status, keyId });
   } catch (error) { return handleError(res, error); }
 }
