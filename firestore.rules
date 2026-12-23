@@ -6,13 +6,23 @@ service cloud.firestore {
    match /{collectionName}/{documentId} {
     allow read, create, update, delete: if request.auth != null
       && request.auth.uid == userId
-      && collectionName in ['clients', 'invoices', 'payments', 'reminders'];
+      && collectionName in ['clients', 'payments', 'reminders'];
    }
-   // Subscription state is written only by trusted server-side billing handlers.
-   // Workspace owners may read their own billing status, never edit entitlements.
+   // Invoice creation is server-only so plan quotas cannot be bypassed by editing the client.
+   match /invoices/{invoiceId} {
+    allow read, update, delete: if request.auth != null && request.auth.uid == userId;
+    allow create: if false;
+   }
+   // Subscription and usage counters are managed only by trusted server code.
    match /billing/{documentId} {
     allow read: if request.auth != null && request.auth.uid == userId;
     allow write: if false;
+   }
+   match /usage/{documentId} {
+    allow read, write: if false;
+   }
+   match /counters/{documentId} {
+    allow read, write: if false;
    }
   }
  }
