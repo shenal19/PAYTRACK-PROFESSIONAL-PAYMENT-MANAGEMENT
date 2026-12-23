@@ -17,9 +17,9 @@ test('cancellation is allowed only for eligible non-cancelled subscriptions', ()
   assert.equal(canCancelSubscription('active', true), false);
 });
 
-test('paid entitlements require an authenticated or active subscription', () => {
+test('paid entitlements require an active subscription', () => {
   assert.equal(hasPaidEntitlement('active'), true);
-  assert.equal(hasPaidEntitlement('authenticated'), true);
+  assert.equal(hasPaidEntitlement('authenticated'), false);
   assert.equal(hasPaidEntitlement('created'), false);
   assert.equal(hasPaidEntitlement('past_due'), false);
 });
@@ -50,7 +50,7 @@ test('paid plan quotas follow the selected active subscription', () => {
 test('period-end cancellation retains paid quota only until currentEnd', () => {
   const now = 2_000_000_000;
   assert.equal(getMonthlyInvoiceLimit('professional', 'active', true, now + 100, now), null);
-  assert.equal(getMonthlyInvoiceLimit('professional', 'active', true, now - 100, now), 3);
+  assert.equal(getMonthlyInvoiceLimit('professional', 'active', true, now - 100, now), 3);\n  assert.equal(getMonthlyInvoiceLimit('professional', 'active', true, null, now), 3);
   assert.equal(getMonthlyInvoiceLimit('professional', 'cancelled', false, null, now), 3);
 });
 
