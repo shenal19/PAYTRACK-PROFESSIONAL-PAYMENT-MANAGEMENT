@@ -58,3 +58,15 @@
 .integration-test { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
 .integration-test h3 { margin: 0 0 8px; }
 .integration-test p[role="status"] { overflow-wrap: anywhere; }
+
+/* Interactive two-plan pricing cards: neutral until the visitor selects one. */
+.price-cards{max-width:940px;margin:0 auto;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;}
+.price-cards .price-card{appearance:none;width:100%;min-height:198px;text-align:left;font:inherit;color:var(--text);cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:24px;transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease,background .18s ease;}
+.price-cards .price-card.featured{border:1px solid #dcdcfb;box-shadow:none;}
+.price-cards .price-card:hover{transform:translateY(-2px);border-color:#aaaaf4;box-shadow:0 10px 26px #696cf012;}
+.price-card-top{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.price-selected{font-size:9px;font-weight:700;letter-spacing:.3px;color:#5559d8;background:#efefff;border-radius:20px;padding:6px 9px;}
+.price-cards .price-card.is-selected,.price-cards .price-card.featured.is-selected{border:1.5px solid #696cf0;background:#fbfbff;box-shadow:0 8px 24px #696cf01a;}
+.price-cards .price-card:focus-visible{outline:3px solid #696cf055;outline-offset:3px;}
+.dark .price-cards .price-card.is-selected{background:#20243e;}
+@media(max-width:700px){.price-cards{grid-template-columns:1fr;gap:16px;}.price-cards .price-card{min-height:170px;padding:21px;}}
