@@ -8,7 +8,9 @@ PAYTRACK helps freelancers, consultants and small businesses manage clients, cre
   <a href="https://paytrack-lilac.vercel.app/"><strong>🚀 Visit PAYTRACK</strong></a>
 </p>
 
-**Website:** https://paytrack-lilac.vercel.app/
+**Live website:** https://paytrack-lilac.vercel.app/
+
+**GitHub repository:** https://github.com/shenal19/PAYTRACK-PROFESSIONAL-PAYMENT-MANAGEMENT
 
 ## Take control of your payments
 
@@ -31,8 +33,7 @@ PAYTRACK is designed for:
 - Freelancers and independent professionals.
 - Developers, designers, writers and video editors.
 - Consultants, tutors and coaches.
-- Small creative, marketing and software agencies.
-- Service-based businesses that invoice clients.
+- Small service-based businesses that invoice clients.
 
 If you regularly send invoices and follow up on payments, PAYTRACK can help keep the process organized.
 
@@ -42,9 +43,8 @@ If you regularly send invoices and follow up on payments, PAYTRACK can help keep
 |---|---:|---|
 | Starter | ₹299/month | Individuals getting started |
 | Professional | ₹799/month | Freelancers managing regular clients |
-| Agency | ₹1,499/month | Growing teams and small agencies |
 
-All plans are billed in Indian Rupees (INR).
+Both plans are billed in Indian Rupees (INR).
 
 ## Get started
 
