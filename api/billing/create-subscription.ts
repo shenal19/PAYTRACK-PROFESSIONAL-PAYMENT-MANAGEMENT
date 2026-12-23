@@ -14,6 +14,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const planKey = String(req.body?.plan || "") as keyof typeof plans;
     if (!Object.prototype.hasOwnProperty.call(plans, planKey)) return res.status(400).json({ error: "Choose a valid plan" });
     const plan = plans[planKey];
+    const billingRef = firestore().collection("users").doc(user.uid).collection("billing").doc("subscription");
+    const existing = await billingRef.get();
+    const existingStatus = String(existing.data()?.status || "");
+    if (existing.exists && ["active", "authenticated", "pending", "past_due", "paused"].includes(existingStatus)) {
+      return res.status(409).json({ error: "An existing subscription is already associated with this account. Manage or cancel it before starting another plan." });
+    }
     const planId = process.env[plan.env];
     const keyId = process.env.RAZORPAY_KEY_ID || "";
     const keySecret = process.env.RAZORPAY_KEY_SECRET || "";
