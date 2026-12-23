@@ -1,18 +1,6 @@
 import type { VercelRequest, VercelResponse } from "../_lib/server.js";
 import { firestore, handleError, methodNotAllowed, requireUser } from "../_lib/server.js";
-import { FREE_MONTHLY_INVOICE_LIMIT, getMonthlyInvoiceLimit } from "../../src/lib/billing.js";
-
-const providerStatus = (status: string): string => ({
-  created: "created",
-  authenticated: "authenticated",
-  active: "active",
-  pending: "pending",
-  halted: "past_due",
-  paused: "paused",
-  cancelled: "cancelled",
-  completed: "expired",
-  expired: "expired",
-}[status] || "unknown");
+import { FREE_MONTHLY_INVOICE_LIMIT, getMonthlyInvoiceLimit, mapRazorpaySubscriptionStatus } from "../../src/lib/billing.js";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "GET") return methodNotAllowed(res, "GET");
@@ -40,7 +28,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         });
         const providerData = await providerResponse.json();
         if (providerResponse.ok && providerData?.id === data.subscriptionId) {
-          const status = providerStatus(String(providerData.status || ""));
+          const status = mapRazorpaySubscriptionStatus(String(providerData.status || ""));
           const update = {
             status,
             currentEnd: providerData.current_end || null,
