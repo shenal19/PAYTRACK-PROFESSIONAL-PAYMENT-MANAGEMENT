@@ -41,3 +41,23 @@ export function getMonthlyInvoiceLimit(
 export function isWithinMonthlyInvoiceLimit(currentCount: number, limit: number | null): boolean {
   return limit === null || currentCount < limit;
 }
+
+const razorpayStatusMap: Record<string, string> = {
+  created: "created",
+  authenticated: "authenticated",
+  active: "active",
+  pending: "pending",
+  halted: "past_due",
+  paused: "paused",
+  cancelled: "cancelled",
+  completed: "expired",
+  expired: "expired",
+};
+
+export function mapRazorpaySubscriptionStatus(status: string | null | undefined): string {
+  return status ? razorpayStatusMap[status] || "unknown" : "unknown";
+}
+
+export function canResumeRazorpayCheckout(status: string | null | undefined): boolean {
+  return status === "created" || status === "authenticated" || status === "pending";
+}

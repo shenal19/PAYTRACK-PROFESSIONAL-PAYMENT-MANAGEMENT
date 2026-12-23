@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   isSubscriptionBlockingCheckout, canCancelSubscription, hasPaidEntitlement,
   PAYTRACK_PLANS, getMonthlyInvoiceLimit, isWithinMonthlyInvoiceLimit,
-  FREE_MONTHLY_INVOICE_LIMIT,
+  FREE_MONTHLY_INVOICE_LIMIT, mapRazorpaySubscriptionStatus, canResumeRazorpayCheckout,
 } from '../src/lib/billing.ts';
 
 test('active and pending subscriptions block duplicate checkout', () => {
@@ -60,4 +60,23 @@ test('period-end cancellation retains paid quota only until currentEnd', () => {
 test('unknown plan/status cannot grant unlimited invoice creation', () => {
   assert.equal(getMonthlyInvoiceLimit('enterprise', 'active'), 3);
   assert.equal(getMonthlyInvoiceLimit('professional', 'created'), 3);
+});
+
+test('maps Razorpay subscription lifecycle statuses safely', () => {
+  assert.equal(mapRazorpaySubscriptionStatus('created'), 'created');
+  assert.equal(mapRazorpaySubscriptionStatus('authenticated'), 'authenticated');
+  assert.equal(mapRazorpaySubscriptionStatus('active'), 'active');
+  assert.equal(mapRazorpaySubscriptionStatus('halted'), 'past_due');
+  assert.equal(mapRazorpaySubscriptionStatus('cancelled'), 'cancelled');
+  assert.equal(mapRazorpaySubscriptionStatus('completed'), 'expired');
+  assert.equal(mapRazorpaySubscriptionStatus('unexpected'), 'unknown');
+});
+
+test('allows retrying the same recoverable Razorpay checkout without creating duplicates', () => {
+  assert.equal(canResumeRazorpayCheckout('created'), true);
+  assert.equal(canResumeRazorpayCheckout('authenticated'), true);
+  assert.equal(canResumeRazorpayCheckout('pending'), true);
+  assert.equal(canResumeRazorpayCheckout('active'), false);
+  assert.equal(canResumeRazorpayCheckout('cancelled'), false);
+  assert.equal(canResumeRazorpayCheckout('halted'), false);
 });
