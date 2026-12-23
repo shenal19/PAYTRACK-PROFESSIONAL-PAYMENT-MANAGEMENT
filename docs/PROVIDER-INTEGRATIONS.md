@@ -82,3 +82,31 @@ The free workspace and manual invoice/payment ledger remain usable without provi
 - `POST /api/email/test` requires a Firebase ID token and sends a single test message only to the verified email address on that signed-in Firebase account. It ignores caller-supplied recipient fields and limits successful test sends to one per minute. A successful response includes the Resend message ID.
 - Run the email test while signed in to PAYTRACK, using the browser's Firebase ID token, then confirm the message arrives. A successful provider API response proves acceptance by Resend; inbox delivery should still be confirmed.
 - To verify subscription persistence end-to-end, complete a Razorpay Test Mode subscription action that emits a configured subscription event, then call `GET /api/billing/status` with the same account's Firebase ID token. Confirm `persisted: true`, the expected status, and `lastWebhookEvent`. Replaying the same Razorpay event ID should not change the stored state or create a duplicate event record.
+
+
+## Invoice plan entitlements
+
+Invoice creation is handled by the authenticated `POST /api/invoices/create` endpoint. The server reads the subscription record from the signed-in user's private billing document, enforces monthly quotas in a Firestore transaction, generates invoice numbers, and calculates tax/discount totals server-side.
+
+Current policy:
+- Free workspace: 3 new invoices per UTC calendar month.
+- Starter: 10 new invoices per UTC calendar month, while the subscription is active.
+- Professional and Agency: unlimited new invoices, while the subscription is active.
+- A period-end cancellation retains the paid quota only through Razorpay's recorded `currentEnd`; missing or elapsed end times fail closed to the free quota.
+- Created, pending, past-due, paused, cancelled, expired and unknown subscription states do not grant paid invoice entitlements.
+
+Client-side invoice creation is denied by Firestore rules. The Admin SDK endpoint is the only invoice-creation path. The user's invoice usage counters and invoice-number sequence are server-managed and inaccessible to browser clients.
+
+**Deployment requirement:** after merging changes to `firestore.rules`, deploy rules to Firebase project `paytrack-b7417` with `firebase deploy --only firestore:rules --project paytrack-b7417`. Do not deploy application code before these rules are released, or invoice creation will be rejected by Firestore.
+
+
+## Resend delivery status
+
+Configure a Resend webhook pointing to `https://paytrack-lilac.vercel.app/api/email/webhook` and subscribe to:
+- `email.delivered`
+- `email.bounced`
+- `email.complained`
+- `email.delivery_delayed`
+- `email.failed`
+
+Store the webhook signing secret as `RESEND_WEBHOOK_SECRET` in Vercel. The endpoint verifies Svix signature and timestamp headers, deduplicates event IDs, and updates the corresponding reminder record. Email send endpoints record provider acceptance as `accepted`; only a signed `email.delivered` event changes the status to `delivered`. Provider acceptance is not represented as confirmed inbox delivery.
