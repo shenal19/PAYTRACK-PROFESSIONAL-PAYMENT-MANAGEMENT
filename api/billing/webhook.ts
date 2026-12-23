@@ -25,34 +25,55 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const event = JSON.parse(new TextDecoder().decode(body));
     const eventId = String(req.headers["x-razorpay-event-id"] || "");
     const subscription = event?.payload?.subscription?.entity;
-    const userId = subscription?.notes?.userId;
+    const userId = String(subscription?.notes?.userId || "");
     if (!eventId || !subscription?.id || !userId) return res.status(200).json({ received: true, ignored: true });
+
     const db = firestore();
     const eventRef = db.collection("razorpayWebhookEvents").doc(eventId);
+    const subscriptionRef = db.collection("users").doc(userId).collection("billing").doc("subscription");
+    const statusByEvent: Record<string,string> = {
+      "subscription.activated": "active",
+      "subscription.charged": "active",
+      "subscription.authenticated": "pending",
+      "subscription.pending": "pending",
+      "subscription.halted": "past_due",
+      "subscription.paused": "paused",
+      "subscription.resumed": "active",
+      "subscription.cancelled": "cancelled",
+      "subscription.completed": "expired",
+    };
+    const status = statusByEvent[event.event];
+    const eventCreatedAt = Number(event.created_at) || Math.floor(Date.now() / 1000);
+
     await db.runTransaction(async tx => {
-      const seen = await tx.get(eventRef);
+      const [seen, saved] = await Promise.all([tx.get(eventRef), tx.get(subscriptionRef)]);
       if (seen.exists) return;
-      const statusByEvent: Record<string,string> = {
-        "subscription.activated": "active",
-        "subscription.charged": "active",
-        "subscription.authenticated": "pending",
-        "subscription.pending": "pending",
-        "subscription.halted": "past_due",
-        "subscription.paused": "paused",
-        "subscription.resumed": "active",
-        "subscription.cancelled": "cancelled",
-        "subscription.completed": "expired",
-      };
-      const status = statusByEvent[event.event];
-      if (status) {
-        tx.set(db.collection("users").doc(userId).collection("billing").doc("subscription"), {
-          provider: "razorpay", subscriptionId: subscription.id, plan: subscription.notes?.plan || "unknown",
-          status, currentEnd: subscription.current_end || null, updatedAt: new Date().toISOString(),
-          lastWebhookEvent: event.event, lastWebhookEventId: eventId,
+      if (!saved.exists || saved.data()?.subscriptionId !== subscription.id) {
+        throw new Error("Webhook subscription does not match the account pending subscription");
+      }
+      const previousEventAt = Number(saved.data()?.lastWebhookEventAt) || 0;
+      if (status && eventCreatedAt >= previousEventAt) {
+        tx.set(subscriptionRef, {
+          provider: "razorpay",
+          subscriptionId: subscription.id,
+          plan: subscription.notes?.plan || saved.data()?.plan || "unknown",
+          status,
+          currentEnd: subscription.current_end || null,
+          updatedAt: new Date().toISOString(),
+          lastWebhookEvent: event.event,
+          lastWebhookEventId: eventId,
+          lastWebhookEventAt: eventCreatedAt,
         }, { merge: true });
       }
-      tx.create(eventRef, { event: event.event || "unknown", subscriptionId: subscription.id, receivedAt: new Date().toISOString() });
+      tx.create(eventRef, {
+        event: event.event || "unknown",
+        subscriptionId: subscription.id,
+        userId,
+        eventCreatedAt,
+        receivedAt: new Date().toISOString(),
+        processed: Boolean(status),
+      });
     });
-    return res.status(200).json({ received: true });
+    return res.status(200).json({ received: true, processed: Boolean(status) });
   } catch { return res.status(400).json({ error: "Invalid webhook payload" }); }
 }
