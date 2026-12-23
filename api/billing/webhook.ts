@@ -10,6 +10,29 @@ async function rawBody(req: VercelRequest): Promise<Uint8Array> {
   return Buffer.concat(chunks);
 }
 
+const subscriptionStatus: Record<string, string> = {
+  created: "created",
+  authenticated: "authenticated",
+  active: "active",
+  pending: "pending",
+  halted: "past_due",
+  paused: "paused",
+  cancelled: "cancelled",
+  completed: "expired",
+};
+
+const eventStatus: Record<string, string> = {
+  "subscription.activated": "active",
+  "subscription.charged": "active",
+  "subscription.authenticated": "authenticated",
+  "subscription.pending": "pending",
+  "subscription.halted": "past_due",
+  "subscription.paused": "paused",
+  "subscription.resumed": "active",
+  "subscription.cancelled": "cancelled",
+  "subscription.completed": "expired",
+};
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") { res.setHeader("Allow", "POST"); return res.status(405).end(); }
   const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
@@ -30,34 +53,43 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const db = firestore();
     const userId = String(subscription.notes.userId);
     const eventRef = db.collection("razorpayWebhookEvents").doc(eventId);
-    const statusByEvent: Record<string,string> = {
-      "subscription.activated": "active",
-      "subscription.charged": "active",
-      "subscription.authenticated": "authenticated",
-      "subscription.pending": "pending",
-      "subscription.halted": "past_due",
-      "subscription.updated": "active",
-      "subscription.paused": "paused",
-      "subscription.resumed": "active",
-      "subscription.cancelled": "cancelled",
-      "subscription.completed": "expired",
-    };
-    const status = statusByEvent[event.event];
+    const subscriptionRef = db.collection("users").doc(userId).collection("billing").doc("subscription");
+    const mappedStatus = eventStatus[event.event] || (event.event === "subscription.updated" ? subscriptionStatus[subscription.status] : undefined);
+    const eventCreatedAt = Number(event.created_at) || Math.floor(Date.now() / 1000);
+
     await db.runTransaction(async tx => {
-      const seen = await tx.get(eventRef);
+      const [seen, saved] = await Promise.all([tx.get(eventRef), tx.get(subscriptionRef)]);
       if (seen.exists) return;
-      if (status) {
-        tx.set(db.collection("users").doc(userId).collection("billing").doc("subscription"), {
-          provider: "razorpay", subscriptionId: subscription.id,
-          plan: subscription.notes?.plan || "unknown", status,
+      // Never let an event update a different user's subscription or overwrite a newer subscription.
+      if (!saved.exists || saved.data()?.subscriptionId !== subscription.id) {
+        tx.create(eventRef, { event: event.event || "unknown", subscriptionId: subscription.id, userId, receivedAt: new Date().toISOString(), ignored: true, reason: "subscription_not_owned" });
+        return;
+      }
+      const previousEventAt = Number(saved.data()?.lastEventAt) || 0;
+      if (mappedStatus && eventCreatedAt >= previousEventAt) {
+        tx.set(subscriptionRef, {
+          provider: "razorpay",
+          subscriptionId: subscription.id,
+          plan: subscription.notes?.plan || saved.data()?.plan || "unknown",
+          status: mappedStatus,
           currentStart: subscription.current_start || null,
           currentEnd: subscription.current_end || null,
           updatedAt: new Date().toISOString(),
-          lastEvent: event.event,
+          lastEvent: event.event || "unknown",
+          lastEventAt: eventCreatedAt,
         }, { merge: true });
       }
-      tx.create(eventRef, { event: event.event || "unknown", subscriptionId: subscription.id, userId, receivedAt: new Date().toISOString() });
+      tx.create(eventRef, {
+        event: event.event || "unknown",
+        subscriptionId: subscription.id,
+        userId,
+        receivedAt: new Date().toISOString(),
+        eventCreatedAt,
+        processed: Boolean(mappedStatus),
+      });
     });
-    return res.status(200).json({ received: true, processed: Boolean(status) });
-  } catch { return res.status(400).json({ error: "Invalid webhook payload" }); }
+    return res.status(200).json({ received: true, processed: Boolean(mappedStatus) });
+  } catch {
+    return res.status(400).json({ error: "Invalid webhook payload" });
+  }
 }
