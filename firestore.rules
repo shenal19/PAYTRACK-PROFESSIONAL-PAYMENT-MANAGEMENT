@@ -6,12 +6,22 @@ service cloud.firestore {
    match /{collectionName}/{documentId} {
     allow read, create, update, delete: if request.auth != null
       && request.auth.uid == userId
-      && collectionName in ['clients', 'payments', 'reminders'];
+      && collectionName in ['clients', 'reminders'];
    }
-   // Invoice creation is server-only so plan quotas cannot be bypassed by editing the client.
+   // Invoice creation, payment totals and invoice status are server-managed.
+   // Browser clients may only add/remove a portalToken when sharing/revoking a portal.
    match /invoices/{invoiceId} {
-    allow read, update, delete: if request.auth != null && request.auth.uid == userId;
+    allow read, delete: if request.auth != null && request.auth.uid == userId;
     allow create: if false;
+    allow update: if request.auth != null
+      && request.auth.uid == userId
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['portalToken'])
+      && (!('portalToken' in request.resource.data) || request.resource.data.portalToken is string);
+   }
+   // Payment records are created only by the authenticated Admin SDK endpoint.
+   match /payments/{paymentId} {
+    allow read: if request.auth != null && request.auth.uid == userId;
+    allow write: if false;
    }
    // Subscription and usage counters are managed only by trusted server code.
    match /billing/{documentId} {
