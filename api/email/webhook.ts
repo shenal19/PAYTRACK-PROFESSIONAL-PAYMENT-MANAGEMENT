@@ -52,12 +52,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     await db.runTransaction(async tx => {
       const [seen, mapping] = await Promise.all([tx.get(eventRef), tx.get(mappingRef)]);
       if (seen.exists) return;
+      let processed = false;
       if (mapping.exists) {
         const record = mapping.data()!;
         const reminderRef = db.collection("users").doc(String(record.userId)).collection("reminders").doc(String(record.reminderId));
-        tx.set(reminderRef, { status, deliveryEvent: event.type, deliveryUpdatedAt: new Date().toISOString() }, { merge: true });
+        const reminder = await tx.get(reminderRef);
+        const eventCreatedAt = Number(event.created_at) || timestampSeconds;
+        const previousEventAt = Number(reminder.data()?.deliveryEventAt) || 0;
+        if (eventCreatedAt >= previousEventAt) {
+          tx.set(reminderRef, { status, deliveryEvent: event.type, deliveryEventAt: eventCreatedAt, deliveryUpdatedAt: new Date().toISOString() }, { merge: true });
+        }
+        processed = true;
       }
-      tx.create(eventRef, { event: event.type, providerId, receivedAt: new Date().toISOString(), processed: mapping.exists });
+      tx.create(eventRef, { event: event.type, providerId, receivedAt: new Date().toISOString(), processed });
     });
     return res.status(200).json({ received: true, processed: true });
   } catch {
