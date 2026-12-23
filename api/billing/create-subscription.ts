@@ -29,9 +29,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const saved = existing.data() || {};
     const existingStatus = String(saved.status || "");
     if (existing.exists && isSubscriptionBlockingCheckout(existingStatus)) {
-      if (saved.plan !== planKey) {
-        return res.status(409).json({ error: "A subscription attempt for another plan already exists. Refresh billing status and cancel or finish that attempt before choosing a different plan." });
-      }
       const existingId = String(saved.subscriptionId || "");
       if (!existingId) return res.status(409).json({ error: "An incomplete subscription record exists. Contact support before retrying checkout." });
       const currentResponse = await fetch("https://api.razorpay.com/v1/subscriptions/" + encodeURIComponent(existingId), {
@@ -41,11 +38,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!currentResponse.ok || current?.id !== existingId) {
         return res.status(502).json({ error: "PAYTRACK could not verify your existing Razorpay subscription. Check Test Mode credentials and refresh billing status.", details: current?.error?.description || "Subscription lookup failed." });
       }
-      if (current.plan_id && current.plan_id !== planId) {
-        return res.status(409).json({ error: "The existing subscription uses a different Razorpay plan. It must be resolved before starting this plan." });
+      // Only release an abandoned checkout when Razorpay confirms it is still
+      // created and has no successful charges. Never auto-cancel an authorized,
+      // pending, or paid subscription.
+      if (saved.plan !== planKey) {
+        if (String(current.status) !== "created" || Number(current.paid_count || 0) !== 0) {
+          return res.status(409).json({ error: "Your existing subscription is not an unpaid abandoned checkout. Finish or cancel it before switching plans." });
+        }
+        const cancelResponse = await fetch("https://api.razorpay.com/v1/subscriptions/" + encodeURIComponent(existingId) + "/cancel", {
+          method: "POST",
+          headers: { Authorization: auth, "Content-Type": "application/json" },
+          body: JSON.stringify({ cancel_at_cycle_end: 0 }),
+        });
+        const cancelled = await cancelResponse.json();
+        if (!cancelResponse.ok || cancelled?.status !== "cancelled") {
+          return res.status(409).json({ error: "The previous unpaid checkout could not be safely cancelled. Cancel it in Razorpay Dashboard and refresh billing status.", details: cancelled?.error?.description || "Cancellation was not confirmed." });
+        }
+        await billingRef.set({ status: "cancelled", previousSubscriptionId: existingId, previousPlan: saved.plan || null, updatedAt: new Date().toISOString() }, { merge: true });
       }
       const syncedStatus = mapRazorpaySubscriptionStatus(String(current.status || ""));
-      if (canResumeRazorpayCheckout(String(current.status))) {
+      if (saved.plan === planKey && canResumeRazorpayCheckout(String(current.status))) {
         await billingRef.set({
           status: syncedStatus,
           currentEnd: current.current_end || null,
@@ -54,13 +66,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }, { merge: true });
         return res.status(200).json({ subscriptionId: existingId, plan: plan.label, status: syncedStatus, keyId, reused: true });
       }
-      await billingRef.set({
+      if (saved.plan === planKey) await billingRef.set({
         status: syncedStatus,
         currentEnd: current.current_end || null,
         updatedAt: new Date().toISOString(),
         lastProviderSyncAt: new Date().toISOString(),
       }, { merge: true });
-      if (!["cancelled", "completed", "expired"].includes(String(current.status))) {
+      if (saved.plan === planKey && !["cancelled", "completed", "expired"].includes(String(current.status))) {
         return res.status(409).json({ error: "Your existing Razorpay subscription is " + (current.status || "in an unresolved state") + ". Refresh billing status or manage that subscription before starting another." });
       }
     }
