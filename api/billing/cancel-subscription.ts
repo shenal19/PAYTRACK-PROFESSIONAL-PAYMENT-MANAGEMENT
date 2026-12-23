@@ -1,3 +1,4 @@
+import { canCancelSubscription } from "../../src/lib/billing.js";
 import type { VercelRequest, VercelResponse } from "../_lib/server.js";
 import { firestore, handleError, methodNotAllowed, requireUser } from "../_lib/server.js";
 
@@ -13,7 +14,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const subscription = snap.data() || {};
     if (!subscription.subscriptionId) return res.status(409).json({ error: "Subscription ID is missing." });
     if (subscription.cancelAtCycleEnd) return res.status(200).json({ cancelled: true, message: "Cancellation is already scheduled." });
-    if (["cancelled", "expired", "completed"].includes(String(subscription.status))) {
+    if (!canCancelSubscription(String(subscription.status), Boolean(subscription.cancelAtCycleEnd))) {
       return res.status(409).json({ error: "This subscription is already inactive." });
     }
     const keyId = process.env.RAZORPAY_KEY_ID || "";
