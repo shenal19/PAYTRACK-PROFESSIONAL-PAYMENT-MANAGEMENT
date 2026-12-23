@@ -13,10 +13,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!snap.exists) return res.status(404).json({ error: "No subscription exists for this account." });
     const subscription = snap.data() || {};
     if (!subscription.subscriptionId) return res.status(409).json({ error: "Subscription ID is missing." });
-    if (subscription.cancelAtCycleEnd) return res.status(200).json({ cancelled: true, message: "Cancellation is already scheduled." });
-    if (!canCancelSubscription(String(subscription.status), Boolean(subscription.cancelAtCycleEnd))) {
-      return res.status(409).json({ error: "This subscription is already inactive." });
-    }
+    // Always verify the live provider record before trusting the cached flag.
+    // A stale local flag must never hide a usable cancellation action.
     const keyId = process.env.RAZORPAY_KEY_ID || "";
     const keySecret = process.env.RAZORPAY_KEY_SECRET || "";
     if (!keyId.startsWith("rzp_test_") || !keySecret) {
@@ -30,6 +28,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const current = await currentResponse.json().catch(() => ({}));
     if (!currentResponse.ok || current?.id !== subscription.subscriptionId) {
       return res.status(502).json({ error: "PAYTRACK could not verify the subscription with Razorpay.", details: current?.error?.description || "Provider lookup failed. Refresh status and retry." });
+    }
+    if (current.has_scheduled_changes === true) {
+      await ref.set({ cancelAtCycleEnd: true, currentEnd: current.current_end || subscription.currentEnd || null, lastProviderSyncAt: new Date().toISOString(), updatedAt: new Date().toISOString() }, { merge: true });
+      return res.status(200).json({ cancelled: true, cancelAtCycleEnd: true, message: "Razorpay confirms cancellation is already scheduled for the end of the billing period." });
+    }
+    if (current.has_scheduled_changes === false && subscription.cancelAtCycleEnd) {
+      await ref.set({ cancelAtCycleEnd: false, updatedAt: new Date().toISOString() }, { merge: true });
+    }
+    if (!canCancelSubscription(String(current.status || subscription.status), false)) {
+      return res.status(409).json({ error: "This subscription is not cancellable in its current Razorpay state.", details: "Current Razorpay status: " + String(current.status || "unknown") });
     }
     if (current.status === "cancelled" || current.status === "completed" || current.status === "expired") {
       await ref.set({
