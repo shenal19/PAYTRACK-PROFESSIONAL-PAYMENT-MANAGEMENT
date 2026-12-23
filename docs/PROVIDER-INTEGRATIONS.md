@@ -3,6 +3,7 @@
 ## Included server-side integrations
 
 - Razorpay subscription creation at `POST /api/billing/create-subscription`.
+- Authenticated period-end cancellation at `POST /api/billing/cancel-subscription`; the endpoint derives the subscription ID from the signed-in user's server-side billing record and never accepts a client-supplied subscription ID.
 - Razorpay webhook verification at `POST /api/billing/webhook`, including HMAC signature verification and event-id deduplication.
 - Resend invoice reminder email at `POST /api/email/send-reminder`.
 - Every user-facing endpoint verifies a Firebase ID token with Firebase Admin and checks the requested invoice/client under that user's UID.
@@ -72,7 +73,7 @@ Email is sent only after an authenticated user explicitly calls the endpoint. No
 4. Deploy the branch and run authenticated test requests using a test Firebase account.
 5. Confirm webhook state updates and reminder email delivery before enabling live credentials.
 
-The existing free plan and manual invoice/payment ledger remain usable without provider configuration. A successful Razorpay subscription is stored as billing metadata; entitlement enforcement and a complete customer self-service cancellation portal are separate follow-up work and must not be inferred from a plan label.
+The free workspace and manual invoice/payment ledger remain usable without provider configuration. Subscription state is stored as billing metadata. The Settings page displays the stored subscription status and offers period-end cancellation when the account has an eligible subscription. Paid feature entitlement enforcement is not yet enabled; do not treat a displayed plan label as proof of access.
 
 
 ## Final verification helpers
