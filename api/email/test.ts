@@ -41,11 +41,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       await throttleRef.delete();
       return res.status(502).json({ error: "Resend rejected the test email.", providerMessage: result?.message || "Provider error" });
     }
-    await db.collection("users").doc(user.uid).collection("reminders").add({
-      channel: "email_test", status: "sent", recipient: user.email,
+    const reminderRef = await db.collection("users").doc(user.uid).collection("reminders").add({
+      channel: "email_test", status: "accepted", recipient: user.email,
       providerId: result.id || null, message: "PAYTRACK email delivery test",
       createdAt: new Date().toISOString(),
     });
-    return res.status(200).json({ sent: true, recipient: user.email, providerId: result.id || null });
+    if (result.id) await db.collection("resendEmailMessages").doc(String(result.id)).set({
+      userId: user.uid, reminderId: reminderRef.id, providerId: String(result.id), createdAt: new Date().toISOString(),
+    });
+    return res.status(200).json({ accepted: true, delivered: false, recipient: user.email, providerId: result.id || null });
   } catch (error) { return handleError(res, error); }
 }
