@@ -1,4 +1,4 @@
-import { isSubscriptionBlockingCheckout } from "../../src/lib/billing.js";
+import { canResumeRazorpayCheckout, isSubscriptionBlockingCheckout, mapRazorpaySubscriptionStatus } from "../../src/lib/billing.js";
 import type { VercelRequest, VercelResponse } from "../_lib/server.js";
 import { firestore, handleError, methodNotAllowed, requireUser } from "../_lib/server.js";
 
@@ -7,18 +7,6 @@ const plans = {
   professional: { env: "RAZORPAY_PLAN_PROFESSIONAL", label: "Professional", amount: 799 },
   agency: { env: "RAZORPAY_PLAN_AGENCY", label: "Agency", amount: 1499 },
 } as const;
-
-const providerStatus = (status: string): string => ({
-  created: "created",
-  authenticated: "authenticated",
-  active: "active",
-  pending: "pending",
-  halted: "past_due",
-  paused: "paused",
-  cancelled: "cancelled",
-  completed: "expired",
-  expired: "expired",
-}[status] || "unknown");
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") return methodNotAllowed(res, "POST");
@@ -56,8 +44,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (current.plan_id && current.plan_id !== planId) {
         return res.status(409).json({ error: "The existing subscription uses a different Razorpay plan. It must be resolved before starting this plan." });
       }
-      const syncedStatus = providerStatus(String(current.status || ""));
-      if (["created", "authenticated", "pending"].includes(String(current.status))) {
+      const syncedStatus = mapRazorpaySubscriptionStatus(String(current.status || ""));
+      if (canResumeRazorpayCheckout(String(current.status))) {
         await billingRef.set({
           status: syncedStatus,
           currentEnd: current.current_end || null,
