@@ -46,9 +46,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       providerId: result.id || null, message: "PAYTRACK email delivery test",
       createdAt: new Date().toISOString(),
     });
-    if (result.id) await db.collection("resendEmailMessages").doc(String(result.id)).set({
-      userId: user.uid, reminderId: reminderRef.id, providerId: String(result.id), createdAt: new Date().toISOString(),
-    });
+    if (result.id) {
+      try {
+        await db.collection("resendEmailMessages").doc(String(result.id)).set({
+          userId: user.uid, reminderId: reminderRef.id, providerId: String(result.id), createdAt: new Date().toISOString(),
+        });
+      } catch (mappingError) {
+        console.error("Resend delivery mapping could not be stored", mappingError);
+      }
+    }
     return res.status(200).json({ accepted: true, delivered: false, recipient: user.email, providerId: result.id || null });
   } catch (error) { return handleError(res, error); }
 }
