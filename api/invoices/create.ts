@@ -11,7 +11,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") return methodNotAllowed(res, "POST");
   try {
     const user = await requireUser(req);
-    const { clientId, title, amount, due, subtotal, taxRate = 0, taxAmount = 0, discountRate = 0, discountAmount = 0 } = req.body || {};
+    const { clientId, title, amount, due, subtotal, taxRate = 0, discountRate = 0 } = req.body || {};
     if (typeof clientId !== "string" || !clientId.trim() || typeof title !== "string" || !title.trim() || title.length > 180) {
       return res.status(400).json({ error: "Choose a client and enter an invoice description." });
     }
