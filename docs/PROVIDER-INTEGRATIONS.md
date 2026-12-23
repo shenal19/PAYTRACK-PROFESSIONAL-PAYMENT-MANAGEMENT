@@ -73,3 +73,11 @@ Email is sent only after an authenticated user explicitly calls the endpoint. No
 5. Confirm webhook state updates and reminder email delivery before enabling live credentials.
 
 The existing free plan and manual invoice/payment ledger remain usable without provider configuration. A successful Razorpay subscription is stored as billing metadata; entitlement enforcement and a complete customer self-service cancellation portal are separate follow-up work and must not be inferred from a plan label.
+
+
+## Final verification helpers
+
+- `GET /api/billing/status` requires a Firebase ID token and reports whether this account has a subscription document at `users/{uid}/billing/subscription`. It never exposes credentials or other users' data. A record proves Firestore persistence; the included last-webhook metadata identifies the event that most recently updated it.
+- `POST /api/email/test` requires a Firebase ID token and sends a single test message only to the verified email address on that signed-in Firebase account. It ignores caller-supplied recipient fields and limits successful test sends to one per minute. A successful response includes the Resend message ID.
+- Run the email test while signed in to PAYTRACK, using the browser's Firebase ID token, then confirm the message arrives. A successful provider API response proves acceptance by Resend; inbox delivery should still be confirmed.
+- To verify subscription persistence end-to-end, complete a Razorpay Test Mode subscription action that emits a configured subscription event, then call `GET /api/billing/status` with the same account's Firebase ID token. Confirm `persisted: true`, the expected status, and `lastWebhookEvent`. Replaying the same Razorpay event ID should not change the stored state or create a duplicate event record.
