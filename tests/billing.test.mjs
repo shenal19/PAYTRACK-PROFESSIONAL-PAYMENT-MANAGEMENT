@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { isSubscriptionBlockingCheckout, canCancelSubscription, hasPaidEntitlement, PAYTRACK_PLANS } from '../src/lib/billing.ts';
 
 test('active and pending subscriptions block duplicate checkout', () => {
-  for (const status of ['active', 'authenticated', 'pending', 'past_due', 'paused']) {
+  for (const status of ['created', 'active', 'authenticated', 'pending', 'past_due', 'paused']) {
     assert.equal(isSubscriptionBlockingCheckout(status), true);
   }
   assert.equal(isSubscriptionBlockingCheckout('cancelled'), false);
