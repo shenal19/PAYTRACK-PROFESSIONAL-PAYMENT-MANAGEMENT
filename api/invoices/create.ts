@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from "../_lib/server.js";
 import { firestore, handleError, methodNotAllowed, requireUser } from "../_lib/server.js";
 import { getMonthlyInvoiceLimit, isWithinMonthlyInvoiceLimit } from "../../src/lib/billing.js";
+import { calculateInvoiceTotals } from "../../src/lib/finance.js";
 
 function validRate(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100;
