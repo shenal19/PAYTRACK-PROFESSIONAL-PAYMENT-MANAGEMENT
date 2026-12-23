@@ -32,11 +32,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
     const result = await response.json();
     if (!response.ok) return res.status(502).json({ error: "Email provider rejected the message", details: result?.message || "Provider error" });
-    await db.collection("users").doc(user.uid).collection("reminders").add({
-      invoiceId, channel: "email", status: "sent", message: subject, recipient: client.email,
+    const reminderRef = await db.collection("users").doc(user.uid).collection("reminders").add({
+      invoiceId, channel: "email", status: "accepted", message: subject, recipient: client.email,
       providerId: result.id || null, createdAt: new Date().toISOString(),
     });
-    return res.status(200).json({ sent: true, id: result.id });
+    if (result.id) await db.collection("resendEmailMessages").doc(String(result.id)).set({
+      userId: user.uid, reminderId: reminderRef.id, providerId: String(result.id), createdAt: new Date().toISOString(),
+    });
+    return res.status(200).json({ accepted: true, delivered: false, id: result.id });
   } catch (error) { return handleError(res, error); }
 }
 
