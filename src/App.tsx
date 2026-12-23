@@ -7,7 +7,7 @@ import {Activity,ArrowDownLeft,ArrowUpRight,Bell,Check,ChevronDown,CreditCard,Do
 import {Area,AreaChart,CartesianGrid,ResponsiveContainer,Tooltip,XAxis,YAxis} from 'recharts';
 
 import type {Client,Invoice,Payment,Reminder} from './lib/types';
-import {calculateInvoiceTotals,nextInvoiceNumber,getInvoiceStatus,validatePayment} from './lib/finance';
+import {calculateInvoiceTotals,validatePayment} from './lib/finance';
 import {printInvoice} from './lib/invoicePdf';
 import {buildPublicInvoiceSnapshot,generatePortalToken} from './lib/portal';
 const euro=(n:number)=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(n);
