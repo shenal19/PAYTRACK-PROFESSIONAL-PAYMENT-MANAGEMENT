@@ -34,6 +34,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     await ref.set({
       cancelAtCycleEnd: true,
+      currentEnd: result.current_end || subscription.currentEnd || null,
       cancellationRequestedAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     }, { merge: true });
